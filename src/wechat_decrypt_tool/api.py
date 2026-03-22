@@ -33,6 +33,7 @@ from .routers.sns import router as _sns_router
 from .routers.sns_export import router as _sns_export_router
 from .routers.wechat_detection import router as _wechat_detection_router
 from .routers.wrapped import router as _wrapped_router
+from .routers.agent_ops import router as _agent_ops_router
 from .request_logging import log_server_errors_middleware
 from .sns_stage_timing import add_sns_stage_timing_headers
 from .wcdb_realtime import WCDB_REALTIME, shutdown as _wcdb_shutdown
@@ -83,6 +84,34 @@ async def _log_server_errors(request: Request, call_next):
     return await log_server_errors_middleware(request_logger, request, call_next)
 
 
+@app.middleware("http")
+async def _enforce_localhost_for_agent_ops(request: Request, call_next):
+    """
+    安全中间件：Agent运营API只允许本地访问
+    
+    /api/ops/* 路由只允许来自127.0.0.1或localhost的请求
+    这是为了确保Agent配置和同步接口不会被远程访问
+    """
+    if request.url.path.startswith("/api/ops/"):
+        client_host = request.client.host if request.client else None
+        allowed_hosts = {"127.0.0.1", "localhost", "::1"}
+        forwarded_for = request.headers.get("x-forwarded-for")
+        
+        # 如果设置了 WECHAT_AGENT_ALLOW_REMOTE 环境变量，则跳过检查（仅用于开发）
+        if os.environ.get("WECHAT_AGENT_ALLOW_REMOTE") == "1":
+            return await call_next(request)
+        
+        if client_host not in allowed_hosts:
+            from starlette.responses import JSONResponse
+            logger.warning(f"拒绝非本地访问Agent API: {client_host} -> {request.url.path}")
+            return JSONResponse(
+                status_code=403,
+                content={"status": "error", "message": "Agent API只允许本地访问"}
+            )
+    
+    return await call_next(request)
+
+
 app.include_router(_health_router)
 app.include_router(_admin_router)
 app.include_router(_wechat_detection_router)
@@ -96,6 +125,7 @@ app.include_router(_chat_media_router)
 app.include_router(_sns_router)
 app.include_router(_sns_export_router)
 app.include_router(_wrapped_router)
+app.include_router(_agent_ops_router)
 
 
 class _SPAStaticFiles(StaticFiles):

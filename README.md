@@ -16,6 +16,47 @@
     <img src="https://img.shields.io/badge/SQLite-003B57?logo=SQLite&logoColor=white" alt="SQLite" />
 </div>
 
+## 新功能：私域运营数字分身平台 (Agent模式)
+
+本项目已扩展支持**私域运营数字分身平台**功能，可作为本地采集Agent使用：
+
+### Agent模式特性
+
+- 🤖 **AI建议回复**：基于号主人设生成回复建议（只建议，不自动发送）
+- 👤 **客户360画像**：自动提取客户需求、意向、顾虑、关键事件
+- 📝 **数字分身资产**：风格画像、场景Prompt、Few-shot示例管理
+- 📊 **客户阶段管理**：新线索 → 高意向 → 已成交的完整流转
+- ✅ **跟进任务系统**：自动生成任务、到期提醒
+- 🔄 **增量同步**：基于游标的实时数据同步
+- 🔒 **本地优先**：密钥不离开本机，数据可控上传
+
+### 快速体验Agent功能
+
+```bash
+# 启动服务
+uv run main.py
+
+# 1. 检查Agent状态
+curl http://127.0.0.1:10392/api/ops/status
+
+# 2. 启动全量同步（需要已解密的微信数据）
+curl -X POST http://127.0.0.1:10392/api/ops/sync/full \
+  -H "Content-Type: application/json" \
+  -d '{"managed_account_id": "your-wxid"}'
+
+# 3. 重建号主人设画像
+curl -X POST http://127.0.0.1:10392/api/ops/persona/your-wxid/rebuild
+
+# 4. 生成AI建议回复
+curl -X POST http://127.0.0.1:10392/api/ops/conversations/conv-id/reply-suggestions \
+  -H "Content-Type: application/json" \
+  -d '{"managed_account_id": "your-wxid", "scenario": "followup"}'
+```
+
+📚 [Agent架构文档](AGENT_ARCHITECTURE.md) | 📖 [Agent使用指南](AGENT_USAGE.md)
+
+---
+
 ## 年度总结
 
 <table>
